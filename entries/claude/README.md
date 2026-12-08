@@ -198,13 +198,16 @@ Nội dung kiểm thử:
 - **Server**: đúng Content-Type, chỉ phục vụ danh sách trắng, chặn path traversal.
 - **Giao diện không cần DOM**: lưu tiến trình (kể cả dữ liệu hỏng/localStorage bị chặn), ánh xạ phím, gom ô cửa.
 
-**Kiểm thử thủ công trong Chrome** (Playwright, phím thật, Windows 11): tải trang không có lỗi console; chơi hết màn 1 và màn 2 bằng phím; `Q` tua ngược và cần gạt hổ phách vẫn bật; `E` tạo Echo, cửa đóng khi rời bàn đạp rồi tự mở lại khi Echo bước lên; `F`/`G` đặt neo và quay về đúng chỗ, trừ 100 năng lượng; `Esc`/`R`; lưu và đọc lại tiến trình; chọn màn; màn hình hoàn thành và hướng dẫn.
+**Kiểm thử thủ công trong Chrome** (Playwright, Windows 11), tải trang không có lỗi console:
+- Màn 1 và 2: chơi hết bằng phím bàn phím thật (Playwright). `Q` tua ngược và cần gạt hổ phách vẫn bật; `E` tạo Echo, cửa đóng khi rời bàn đạp rồi tự mở lại khi Echo bước lên; `F`/`G` đặt neo và quay về đúng chỗ, trừ 100 năng lượng.
+- Màn 3, 4 và 5: chơi hết bằng một bot chạy trong trang, gửi `KeyboardEvent` thật qua đúng bộ xử lý phím của game và đồng bộ từng tick. Cả ba thắng, không chết lần nào; thống kê khớp bản Node (màn 5: 2 Echo, 1 điểm neo, 1 lần quay về). Bot Node có độ trễ 0 nên bám sát mép hố/gai hơn người chơi; bản trong trang đã dời điểm nhảy vào giữa cửa sổ an toàn.
+- `Esc`/`R`, lưu và đọc lại tiến trình, chọn màn, màn hình hoàn thành, hướng dẫn và màn hình kết thúc.
 
 ## 10. Hạn chế đã biết
 
 - **Chỉ điều khiển bằng bàn phím**; chưa hỗ trợ cảm ứng hay tay cầm.
 - **Chưa kiểm thử âm thanh bằng tai**: âm được tổng hợp bằng WebAudio, đã chạy không lỗi nhưng môi trường kiểm thử tự động không nghe được; âm lượng/cân bằng chưa được tinh chỉnh bởi người nghe.
-- **Độ khó cảm nhận chưa được thử với người chơi thật.** Mọi màn đều chứng minh được là *giải được* bằng bot, nhưng chưa có dữ liệu người chơi về việc câu đố có "ra" hay không.
+- **Chưa có người thật chơi thử.** Mọi màn đều được chứng minh là *giải được* (bot Node và bot trong Chrome), nhưng chưa có dữ liệu người chơi về độ khó cảm nhận hay việc câu đố có "ra" hay không.
 - **Chỉ kiểm thử trên Chrome (Windows 11) và Node v26.13.1.** README yêu cầu Node ≥ 20 và trình duyệt hiện đại, nhưng Firefox, Safari, Edge và Node 20/22 chưa được chạy thử.
 - Mỗi màn gói trong **một màn hình cố định** (30×15 ô), không cuộn camera.
 - **Cửa đóng kẹp người chơi là chết** (có thể tua ngược sửa). Đây là quy tắc có chủ đích, nhưng có thể gây bất ngờ khi bước ra khỏi bàn đạp ngay cạnh cửa.
