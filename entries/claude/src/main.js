@@ -244,10 +244,11 @@ class App {
     this.mode = 'menu';
     const last = this.levelIndex >= LEVELS.length - 1;
     if (last) {
-      const total = Object.values(this.progress.best).reduce((a, b) => a + b, 0);
+      const done = LEVELS.filter((l) => this.progress.best[l.id] !== undefined);
+      const total = done.reduce((sum, l) => sum + this.progress.best[l.id], 0);
       this.#fillStats($('final-stats'), [
         ['Tổng thời gian (kỷ lục từng màn)', formatSeconds(total)],
-        ['Số màn đã hoàn thành', `${LEVELS.length} / ${LEVELS.length}`],
+        ['Số màn đã hoàn thành', `${done.length} / ${LEVELS.length}`],
       ]);
       this.#openScreen('final');
       return;
