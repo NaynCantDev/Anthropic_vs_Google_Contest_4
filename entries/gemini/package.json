@@ -1,0 +1,14 @@
+{
+  "name": "reverse-flow-gemini",
+  "version": "1.0.0",
+  "description": "Dong chay nguoc (Reverse Flow) - 2D time-manipulation puzzle game (Gemini contest entry)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

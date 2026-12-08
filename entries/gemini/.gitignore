@@ -1,0 +1,5 @@
+# Build / local artifacts (entry has zero external dependencies)
+coverage/
+*.log
+.DS_Store
+Thumbs.db
