@@ -1,0 +1,8 @@
+# Bai thi Claude: chi chan file sinh ra khi chay/kiem thu cuc bo.
+node_modules/
+npm-debug.log*
+*.log
+.playwright-cli/
+coverage/
+dist/
+build/
