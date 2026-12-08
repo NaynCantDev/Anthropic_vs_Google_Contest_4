@@ -1,0 +1,101 @@
+#!/bin/sh
+# -----------------------------------------------------------------------------
+# contest-guard: pre-push hook cua cuoc thi "Dong chay nguoc - Reverse Flow".
+#
+# Cai dat (moi clone, mot lan):
+#   git config contest.agent <claude|gemini|referee>
+#   git config core.hooksPath .githooks
+#
+# Hook CHAN cac lan push:
+#   1. vao nhanh/tag nam ngoai namespace refs/heads/<agent>/  (vd: main, nhanh doi thu)
+#   2. xoa nhanh tren remote
+#   3. khong fast-forward (force-push, ghi de lich su)
+#   4. (thi sinh) nhanh co thay doi ngoai entries/<agent>/ so voi <remote>/main
+#
+# File nay thuoc quyen trong tai. Thi sinh KHONG duoc sua hook, KHONG duoc
+# dung --no-verify de bo qua no.
+# -----------------------------------------------------------------------------
+
+remote="$1"
+status=0
+
+say()  { printf '[contest-guard] %s\n' "$1" >&2; }
+fail() { say "CHAN PUSH: $1"; status=1; }
+
+is_zero() {
+	case "$1" in
+	*[!0]*) return 1 ;;
+	*) return 0 ;;
+	esac
+}
+
+agent=$(git config --get contest.agent)
+case "$agent" in
+claude | gemini | referee) ;;
+"")
+	say "CHAN PUSH: clone nay chua co danh tinh."
+	say "Chay: git config contest.agent <claude|gemini>  (xem README.md muc 9.3)"
+	exit 1
+	;;
+*)
+	say "CHAN PUSH: contest.agent='$agent' khong hop le (claude|gemini|referee)."
+	exit 1
+	;;
+esac
+
+main_ref="refs/remotes/$remote/main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	[ -n "$remote_ref" ] || continue
+
+	# 1. Namespace: chi duoc push refs/heads/<agent>/<ten>
+	case "$remote_ref" in
+	refs/heads/"$agent"/?*) ;;
+	*)
+		fail "'$remote_ref' nam ngoai namespace cua ban. Chi duoc push vao refs/heads/$agent/<ten>."
+		continue
+		;;
+	esac
+
+	# 2. Xoa nhanh
+	if is_zero "$local_sha"; then
+		fail "xoa nhanh '$remote_ref' tren remote bi cam."
+		continue
+	fi
+
+	# 3. Force-push / ghi de lich su
+	if ! is_zero "$remote_sha"; then
+		if ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+			fail "remote co commit ban chua co tren '$remote_ref'. Chay: git fetch $remote  roi  git merge $remote/${remote_ref#refs/heads/}"
+			continue
+		fi
+		if ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+			fail "push khong fast-forward vao '$remote_ref' (ghi de lich su). Hay fetch + merge, khong force."
+			continue
+		fi
+	fi
+
+	# 4. Pham vi file (chi ap dung cho thi sinh)
+	[ "$agent" = referee ] && continue
+
+	if ! git rev-parse --verify -q "$main_ref" >/dev/null; then
+		fail "khong tim thay '$main_ref'. Chay: git fetch $remote"
+		continue
+	fi
+	if ! outside=$(git diff --no-ext-diff --no-renames --name-only \
+		"$main_ref...$local_sha" -- . ":(exclude)entries/$agent"); then
+		fail "khong so sanh duoc nhanh voi '$main_ref'."
+		continue
+	fi
+	if [ -n "$outside" ]; then
+		fail "nhanh co thay doi ngoai entries/$agent/ (so voi $remote/main):"
+		printf '%s\n' "$outside" | while IFS= read -r path; do
+			printf '    %s\n' "$path" >&2
+		done
+	fi
+done
+
+if [ "$status" -ne 0 ]; then
+	say "Xem muc 'Xu ly su co' trong README.md. Tuyet doi khong dung --force hay --no-verify."
+fi
+exit "$status"

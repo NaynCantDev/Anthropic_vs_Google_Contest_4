@@ -1,0 +1,2 @@
+# Git hook phai giu line ending LF thi moi chay duoc tren Windows, macOS va Linux.
+.githooks/* text eol=lf

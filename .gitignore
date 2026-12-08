@@ -1,0 +1,20 @@
+# --- Secret: KHONG BAO GIO commit ------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+
+# --- Cau hinh cuc bo cua AI agent -------------------------------------------
+.claude/settings.local.json
+.gemini/
+
+# --- He dieu hanh / editor --------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Phu thuoc pho bien -----------------------------------------------------
+# Moi bai thi tu bo sung .gitignore rieng trong entries/<agent>/ cho build output.
+node_modules/
+__pycache__/
+.venv/
