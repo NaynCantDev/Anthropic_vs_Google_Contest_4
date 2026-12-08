@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dòng chảy ngược — Reverse Flow</title>
+    <meta name="description" content="Game giải đố 2D thao túng thời gian: tua ngược, Echo và điểm neo thời gian. Bài dự thi của Claude." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="game" width="960" height="600" role="img" aria-label="Màn chơi Dòng chảy ngược"></canvas>
+
+      <div id="screens">
+        <section class="screen" data-screen="title" hidden>
+          <p class="eyebrow">Anthropic vs Google · Bài dự thi của Claude</p>
+          <h1>Dòng chảy ngược</h1>
+          <p class="tagline">Khi thời gian chảy ngược, mỗi sai lầm đều trở thành một manh mối.</p>
+          <div class="menu">
+            <button type="button" class="primary" data-action="play" id="play-button">Chơi</button>
+            <button type="button" data-action="levels">Chọn màn</button>
+            <button type="button" data-action="help">Cách chơi</button>
+            <button type="button" data-action="toggle-sound" id="sound-toggle">Âm thanh: Bật</button>
+          </div>
+          <p class="hint">Chơi bằng bàn phím · giữ <kbd>Q</kbd> để tua ngược thời gian</p>
+        </section>
+
+        <section class="screen" data-screen="levels" hidden>
+          <h2>Chọn màn</h2>
+          <div id="level-grid" class="grid" role="list"></div>
+          <div class="menu row">
+            <button type="button" data-action="back">Quay lại</button>
+          </div>
+        </section>
+
+        <section class="screen help" data-screen="help" hidden>
+          <h2>Cách chơi</h2>
+          <div class="columns">
+            <table class="keys" aria-label="Bảng phím">
+              <tbody>
+                <tr><th><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></th><td>Di chuyển</td></tr>
+                <tr><th><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>Space</kbd></th><td>Nhảy (nhả sớm để nhảy thấp)</td></tr>
+                <tr><th><kbd>Q</kbd> / <kbd>Shift</kbd> (giữ)</th><td>Tua ngược thời gian</td></tr>
+                <tr><th><kbd>E</kbd> (giữ)</th><td>Tua ngược và để lại Echo</td></tr>
+                <tr><th><kbd>F</kbd> / <kbd>G</kbd></th><td>Đặt / quay về điểm neo</td></tr>
+                <tr><th><kbd>R</kbd></th><td>Chơi lại màn</td></tr>
+                <tr><th><kbd>P</kbd> / <kbd>Esc</kbd></th><td>Tạm dừng</td></tr>
+                <tr><th><kbd>M</kbd></th><td>Bật / tắt âm thanh</td></tr>
+              </tbody>
+            </table>
+            <ul class="rules">
+              <li><b>Tua ngược</b> lùi thế giới từng khung hình, tốn <i>năng lượng</i> (thanh xanh) và bị giới hạn bởi <i>lịch sử</i> (thanh tím). Năng lượng hồi dần khi thời gian chảy xuôi.</li>
+              <li><b>Echo</b>: giữ <kbd>E</kbd> thay cho <kbd>Q</kbd>, tương lai bạn vừa xóa sẽ lặp lại như một bóng. Bóng bấm đúng các phím cũ, giữ được bàn đạp và gạt được cần.</li>
+              <li><b>Điểm neo</b>: <kbd>F</kbd> ghi lại khoảnh khắc này, <kbd>G</kbd> đưa bạn quay về dù đã đi rất xa (tốn năng lượng).</li>
+              <li><b>Hổ phách</b> (màu cam): cần gạt hổ phách <i>không bị tua ngược</i>. Chết rồi? Cứ tua ngược để sửa.</li>
+              <li>Cửa chỉ mở khi <i>mọi</i> công tắc cùng màu đang bật. Bàn đạp chỉ bật khi có người hoặc Echo đứng lên.</li>
+            </ul>
+          </div>
+          <div class="menu row">
+            <button type="button" data-action="back">Quay lại</button>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="pause" hidden>
+          <h2>Tạm dừng</h2>
+          <div class="menu">
+            <button type="button" class="primary" data-action="resume">Tiếp tục</button>
+            <button type="button" data-action="restart">Chơi lại màn</button>
+            <button type="button" data-action="levels">Chọn màn</button>
+            <button type="button" data-action="help">Cách chơi</button>
+            <button type="button" data-action="menu">Về menu chính</button>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="complete" hidden>
+          <p class="eyebrow" id="complete-eyebrow">Hoàn thành</p>
+          <h2 id="complete-title">Màn chơi</h2>
+          <ul class="stats" id="complete-stats"></ul>
+          <p class="record" id="complete-record" hidden>Kỷ lục mới!</p>
+          <div class="menu">
+            <button type="button" class="primary" data-action="next" id="next-button">Màn tiếp theo</button>
+            <button type="button" data-action="restart">Chơi lại màn này</button>
+            <button type="button" data-action="levels">Chọn màn</button>
+          </div>
+        </section>
+
+        <section class="screen" data-screen="final" hidden>
+          <p class="eyebrow">Hoàn thành mọi màn</p>
+          <h2>Bạn đã làm chủ dòng chảy ngược</h2>
+          <p class="tagline">Mỗi sai lầm đều đã trở thành một manh mối.</p>
+          <ul class="stats" id="final-stats"></ul>
+          <div class="menu">
+            <button type="button" class="primary" data-action="levels">Chọn màn để chơi lại</button>
+            <button type="button" data-action="menu">Về menu chính</button>
+          </div>
+        </section>
+      </div>
+
+      <noscript><p class="noscript">Game cần JavaScript để chạy.</p></noscript>
+    </main>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
