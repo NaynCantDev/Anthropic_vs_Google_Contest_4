@@ -288,3 +288,80 @@ test('History buffer respects bounded max capacity without breaking tick lookups
   assert.equal(engine.state.tick, 3);
   assert.equal(engine.rewindStep().reason, 'at_start');
 });
+
+test('Echo can push a normal crate onto a pressure plate to open a door for the player', () => {
+  const engine = makeEngine([
+    '########',
+    '#@b1...#',
+    '#....AO#',
+    '########',
+  ]);
+
+  // Timeline 1: push crate b from (2,1) onto plate 1 at (3,1)
+  assert.equal(engine.step(1, 0).ok, true);
+  assert.equal(engine.computeChannelStatus().A.open, true);
+
+  // Spawn Echo: crate resets to (2,1), Echo replays pushing it onto (3,1)!
+  assert.equal(engine.spawnEcho().ok, true);
+  assert.equal(engine.computeChannelStatus().A.open, false);
+
+  // Player walks down instead of pushing; Echo pushes crate onto plate 1 at tick 1!
+  assert.equal(engine.step(0, 1).ok, true);
+  assert.equal(engine.computeChannelStatus().A.open, true);
+
+  // Player walks through open Door A to Exit O!
+  assert.equal(engine.step(1, 0).ok, true);
+  assert.equal(engine.step(1, 0).ok, true);
+  assert.equal(engine.step(1, 0).ok, true);
+  assert.equal(engine.step(1, 0).ok, true); // Door A
+  assert.equal(engine.step(1, 0).ok, true); // Exit O
+  assert.equal(engine.status, 'won');
+});
+
+test('Rewinding earlier than Temporal Anchor clears the Anchor cleanly', () => {
+  const engine = makeEngine([
+    '######',
+    '#@..O#',
+    '######',
+  ]);
+
+  assert.equal(engine.step(1, 0).ok, true); // t=1
+  assert.equal(engine.setAnchor().ok, true);
+  assert.equal(engine.anchor.tick, 1);
+
+  assert.equal(engine.step(1, 0).ok, true); // t=2
+  assert.equal(engine.rewindStep().ok, true); // t=1 -> Anchor still exists
+  assert.equal(engine.anchor.tick, 1);
+
+  assert.equal(engine.rewindStep().ok, true); // t=0 < anchor.tick -> Anchor cleared
+  assert.equal(engine.anchor, null);
+});
+
+test('Door closing while player stands inside triggers fallen door state and rewind revives cleanly', () => {
+  const engine = makeEngine([
+    '########',
+    '#..1...#',
+    '#@..A.O#',
+    '########',
+  ]);
+
+  // Record Echo stepping onto Plate 1 at t=3, then stepping OFF at t=4!
+  assert.equal(engine.step(1, 0).ok, true); // t=1 (2,2)
+  assert.equal(engine.step(1, 0).ok, true); // t=2 (3,2)
+  assert.equal(engine.step(0, -1).ok, true); // t=3 (3,1) Plate 1
+  assert.equal(engine.step(0, 1).ok, true); // t=4 (3,2) leaves Plate 1!
+  assert.equal(engine.spawnEcho().ok, true);
+
+  // Player walks to Door A(4,2) at t=3 when Echo hits Plate 1, then WAITS inside doorway at t=4!
+  assert.equal(engine.step(1, 0).ok, true); // t=1 (2,2)
+  assert.equal(engine.step(1, 0).ok, true); // t=2 (3,2)
+  assert.equal(engine.step(1, 0).ok, true); // t=3 (4,2) inside open Door A
+  assert.equal(engine.step(0, 0).ok, true); // t=4 Echo leaves Plate 1 -> Door A slams shut on player!
+  assert.equal(engine.status, 'fallen');
+  assert.equal(engine.state.player.failReason, 'door');
+
+  // Rewind 1 step restores player safely
+  assert.equal(engine.rewindStep().ok, true);
+  assert.equal(engine.status, 'playing');
+  assert.equal(engine.state.player.alive, true);
+});

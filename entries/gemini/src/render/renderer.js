@@ -57,7 +57,8 @@ export class GameRenderer {
 
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
+    this.dpr = Math.min(rawDpr || 1, 2);
     this.width = Math.max(320, Math.floor(rect.width));
     this.height = Math.max(240, Math.floor(rect.height));
     this.canvas.width = Math.floor(this.width * this.dpr);
@@ -148,18 +149,19 @@ export class GameRenderer {
     // Subtle background astronomical clock rings
     this._drawBackgroundAstrolabe(ctx);
 
-    // Compute board scaling
+    // Compute board scaling (leave dedicated clearance above bottom legend strip)
     const padX = 32;
-    const padY = 26;
+    const padTop = 20;
+    const padBottom = 42;
     const availW = Math.max(160, this.width - padX * 2);
-    const availH = Math.max(140, this.height - padY * 2);
+    const availH = Math.max(140, this.height - padTop - padBottom);
     this.tileSize = Math.floor(
       Math.min(availW / rs.level.width, availH / rs.level.height, 74),
     );
     const boardW = this.tileSize * rs.level.width;
     const boardH = this.tileSize * rs.level.height;
     this.offsetX = Math.floor((this.width - boardW) / 2);
-    this.offsetY = Math.floor((this.height - boardH) / 2);
+    this.offsetY = Math.floor(padTop + (availH - boardH) / 2);
 
     // Apply micro screen shake
     if (this.shakeTimer > 0) {
