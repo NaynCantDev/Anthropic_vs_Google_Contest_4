@@ -108,6 +108,14 @@ class ReverseFlowApp {
       } else if (res.reason === 'closed_door') {
         this.sound.play('bump');
         this.renderer.triggerShake(0.1, 2.5);
+        if (
+          this.renderState.echo &&
+          this.renderState.echo.active &&
+          this.renderState.echo.alive &&
+          !this.renderState.echo.finished
+        ) {
+          this.hud.showToast('Cửa đang đóng — nhấn [Space] để chờ Dư Ảnh di chuyển!', 'info');
+        }
       } else if (res.reason === 'blocked') {
         this.sound.play('bump');
       } else if (res.reason === 'fallen') {
@@ -391,6 +399,9 @@ class ReverseFlowApp {
 
       if (e.code === 'Space' || e.code === 'Period') {
         e.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
         if (!e.repeat) this.doStep(0, 0);
         return;
       }
@@ -423,6 +434,9 @@ class ReverseFlowApp {
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+      }
       if (e.code === this.heldMoveKey) {
         this.heldMoveKey = null;
       }

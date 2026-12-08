@@ -52,17 +52,23 @@ export class HudController {
   }
 
   _bindButtons() {
-    this.els.btnRewind.addEventListener('click', () => this.cb.onRewind());
-    this.els.btnAnchorSet.addEventListener('click', () => this.cb.onSetAnchor());
-    this.els.btnAnchorRecall.addEventListener('click', () => this.cb.onRecallAnchor());
-    this.els.btnEcho.addEventListener('click', () => this.cb.onSpawnEcho());
-    this.els.btnWait.addEventListener('click', () => this.cb.onWait());
-    this.els.btnRestart.addEventListener('click', () => this.cb.onRestart());
-    this.els.btnMute.addEventListener('click', () => this.cb.onToggleMute());
-    this.els.btnHelp.addEventListener('click', () => this.toggleHelp());
-    this.els.btnCloseHelp.addEventListener('click', () => this.setHelpVisible(false));
-    this.els.btnNextLevel.addEventListener('click', () => this.cb.onNextLevel());
-    this.els.btnReplayVictory.addEventListener('click', () => this.cb.onRestart());
+    const bind = (el, fn) => {
+      el.addEventListener('click', () => {
+        el.blur();
+        fn();
+      });
+    };
+    bind(this.els.btnRewind, () => this.cb.onRewind());
+    bind(this.els.btnAnchorSet, () => this.cb.onSetAnchor());
+    bind(this.els.btnAnchorRecall, () => this.cb.onRecallAnchor());
+    bind(this.els.btnEcho, () => this.cb.onSpawnEcho());
+    bind(this.els.btnWait, () => this.cb.onWait());
+    bind(this.els.btnRestart, () => this.cb.onRestart());
+    bind(this.els.btnMute, () => this.cb.onToggleMute());
+    bind(this.els.btnHelp, () => this.toggleHelp());
+    bind(this.els.btnCloseHelp, () => this.setHelpVisible(false));
+    bind(this.els.btnNextLevel, () => this.cb.onNextLevel());
+    bind(this.els.btnReplayVictory, () => this.cb.onRestart());
 
     this.els.helpModal.addEventListener('click', (e) => {
       if (e.target === this.els.helpModal) this.setHelpVisible(false);
@@ -79,7 +85,10 @@ export class HudController {
       if (completedIds.has(lvl.id)) btn.classList.add('completed');
       btn.textContent = String(lvl.index);
       btn.title = `Màn ${lvl.index}: ${lvl.title}`;
-      btn.addEventListener('click', () => this.cb.onSelectLevel(idx));
+      btn.addEventListener('click', () => {
+        btn.blur();
+        this.cb.onSelectLevel(idx);
+      });
       this.els.levelNav.appendChild(btn);
     });
   }
@@ -256,7 +265,10 @@ export class HudController {
       });
 
       if (!isCurrent) {
-        btn.addEventListener('click', () => this.cb.onRewindToTick(meta.tick));
+        btn.addEventListener('click', () => {
+          btn.blur();
+          this.cb.onRewindToTick(meta.tick);
+        });
       }
 
       track.appendChild(btn);
