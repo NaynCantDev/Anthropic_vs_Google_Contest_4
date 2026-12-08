@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dòng chảy ngược — Reverse Flow (Gemini)</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">⌛</div>
+        <div>
+          <h1 class="brand-title">DÒNG CHẢY NGƯỢC <span class="brand-en">REVERSE FLOW</span></h1>
+          <p class="brand-tagline">Khi thời gian chảy ngược, mỗi sai lầm đều trở thành manh mối.</p>
+        </div>
+      </div>
+
+      <nav class="level-nav-wrap" aria-label="Chọn màn chơi">
+        <span class="nav-label">Màn chơi</span>
+        <div id="level-nav" class="level-nav"></div>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btn-mute" class="ghost-btn" type="button">🔊 Âm thanh [M]</button>
+        <button id="btn-help" class="ghost-btn accent" type="button">❓ Luật thời gian [H]</button>
+      </div>
+    </header>
+
+    <!-- Level Info & Hint Strip -->
+    <section class="level-banner">
+      <div class="level-meta">
+        <h2 id="level-title">Màn 1/8</h2>
+        <span id="level-tag" class="mechanic-tag">Cơ bản</span>
+        <span id="level-subtitle" class="level-subtitle"></span>
+      </div>
+      <div class="hint-strip">
+        <span class="hint-badge">GỢI Ý</span>
+        <p id="hint-text"></p>
+      </div>
+    </section>
+
+    <!-- Main 2D Canvas Stage -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas" aria-label="Bàn chơi Dòng chảy ngược"></canvas>
+
+      <!-- Fallen Temporal Fracture Banner -->
+      <div id="fallen-banner" class="fallen-banner hidden" role="alert">
+        <div class="fallen-title">DÒNG THỜI GIAN ĐỨT GÃY</div>
+        <div id="fallen-reason" class="fallen-reason"></div>
+        <div class="fallen-hint">
+          Nhấn <kbd>Z</kbd> tua ngược · <kbd>F</kbd> quay về Điểm Neo · <kbd>R</kbd> chơi lại màn
+        </div>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast" class="toast" aria-live="polite"></div>
+
+      <!-- Compact Visual Legend -->
+      <div class="legend-strip" aria-label="Chú giải màu sắc">
+        <span class="legend-item"><i class="dot violet"></i>Màu Tím = Khóa Thời Gian (bất biến khi tua)</span>
+        <span class="legend-item"><i class="dot amber"></i>Mạch A &amp; Sàn nứt</span>
+        <span class="legend-item"><i class="dot emerald"></i>Mạch B &amp; Tinh thể (+6 NL)</span>
+        <span class="legend-item"><i class="dot cyan"></i>Bóng Dư Ảnh (Echo)</span>
+        <span class="legend-item"><i class="dot gold"></i>Điểm Neo &amp; Cổng Đích</span>
+      </div>
+    </main>
+
+    <!-- Bottom Chronometer Console -->
+    <footer class="chronometer-bar">
+      <!-- Energy & Inventory -->
+      <div id="energy-card" class="energy-card">
+        <div class="energy-header">
+          <span class="energy-label">NĂNG LƯỢNG THỜI GIAN</span>
+          <span id="energy-value" class="energy-value">20 / 20</span>
+        </div>
+        <div class="energy-track">
+          <div id="energy-bar-fill" class="energy-fill"></div>
+        </div>
+        <div class="status-pills">
+          <span id="tick-label" class="status-pill">t = 0</span>
+          <span id="anchor-status" class="status-pill anchor">Neo: Chưa đặt</span>
+          <span id="echo-status" class="status-pill echo">Dư Ảnh: Tắt</span>
+          <span id="key-pill" class="status-pill violet hidden">🔑 <strong id="key-count">×1</strong></span>
+        </div>
+      </div>
+
+      <!-- Interactive Timeline Ribbon -->
+      <div class="timeline-panel">
+        <div class="timeline-header">
+          <span>BỘ ĐỆM DÒNG THỜI GIAN</span>
+          <span id="timeline-tooltip" class="timeline-tooltip">Nhấp vào mốc quá khứ để tua nhanh</span>
+        </div>
+        <div id="timeline-track" class="timeline-track" role="group" aria-label="Thanh dòng thời gian"></div>
+      </div>
+
+      <!-- Controls Deck -->
+      <div class="controls-deck">
+        <button id="btn-rewind" class="action-btn cyan" type="button" title="Tua ngược 1 bước (-1 NL)">
+          <kbd>Z</kbd><span>Tua (-1)</span>
+        </button>
+        <button id="btn-anchor-set" class="action-btn gold" type="button" title="Đặt Điểm Neo thời gian (Miễn phí)">
+          <kbd>Q</kbd><span>Đặt Neo</span>
+        </button>
+        <button id="btn-anchor-recall" class="action-btn gold" type="button" title="Quay về Điểm Neo (tối đa -2 NL)">
+          <kbd>F</kbd><span>Về Neo (-2)</span>
+        </button>
+        <button id="btn-echo" class="action-btn violet" type="button" title="Tạo Bóng Dư Ảnh tái hiện quá khứ (-3 NL)">
+          <kbd>E</kbd><span>Dư Ảnh (-3)</span>
+        </button>
+        <button id="btn-wait" class="action-btn neutral" type="button" title="Chờ 1 nhịp thời gian">
+          <kbd>Space</kbd><span>Chờ</span>
+        </button>
+        <button id="btn-restart" class="action-btn danger" type="button" title="Chơi lại toàn bộ màn">
+          <kbd>R</kbd><span>Chơi lại</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Victory Overlay Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card victory-card">
+      <div class="victory-badge">✦ THỜI GIAN ĐÃ ĐƯỢC CHINH PHỤC ✦</div>
+      <h2 id="victory-title">Hoàn thành!</h2>
+      <p id="victory-subtitle"></p>
+      <div id="victory-stats" class="victory-stats"></div>
+      <div class="modal-actions">
+        <button id="btn-replay-victory" class="ghost-btn" type="button">Chơi lại [R]</button>
+        <button id="btn-next-level" class="primary-btn" type="button">Màn tiếp theo [Enter]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / Rules Modal -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card help-card">
+      <div class="help-header">
+        <h2>Quy tắc Thời gian &amp; Điều khiển</h2>
+        <button id="btn-close-help" class="ghost-btn" type="button">Đóng [Esc]</button>
+      </div>
+      <div class="help-grid">
+        <div class="help-col">
+          <h3>Phím điều khiển</h3>
+          <ul class="key-list">
+            <li><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd> Di chuyển &amp; đẩy hộp (nhấn giữ để đi nhanh)</li>
+            <li><kbd>Space</kbd> / <kbd>.</kbd> Chờ 1 nhịp thời gian</li>
+            <li><kbd>Z</kbd> / <kbd>Backspace</kbd> Tua ngược 1 bước (<strong>-1 NL</strong>, giữ để tua nhanh)</li>
+            <li><kbd>Q</kbd> Đặt Điểm Neo tại vị trí hiện tại (<strong>0 NL</strong>)</li>
+            <li><kbd>F</kbd> Quay về Điểm Neo đã đặt (tối đa <strong>-2 NL</strong> dù đi xa)</li>
+            <li><kbd>E</kbd> Tạo Bóng Dư Ảnh từ Neo hoặc đầu màn (<strong>-3 NL</strong>)</li>
+            <li><kbd>R</kbd> Chơi lại toàn bộ màn (hồi đầy năng lượng)</li>
+            <li><kbd>[</kbd> / <kbd>]</kbd> Chuyển màn trước / màn sau · <kbd>M</kbd> Âm thanh</li>
+          </ul>
+        </div>
+        <div class="help-col">
+          <h3>Luật nhân quả &amp; Khóa Thời Gian</h3>
+          <ul class="rule-list">
+            <li><strong>Bộ đệm lịch sử:</strong> Lưu tối đa 600 bước. Tua ngược khôi phục nhân vật, hộp thường, sàn nứt và công tắc thường.</li>
+            <li><strong class="violet-text">Màu TÍM (Khóa Thời Gian):</strong> Hộp Tím, Cầu Tím, Công tắc Tím và Chìa khóa Tím <strong>KHÔNG bị tua ngược</strong>.</li>
+            <li><strong class="cyan-text">Bóng Dư Ảnh (Echo):</strong> Phát lại chính xác bước đi quá khứ từ Điểm Neo (hoặc đầu màn), có thể giữ công tắc và đẩy hộp.</li>
+            <li><strong class="gold-text">Điểm Neo (Anchor):</strong> Tiết kiệm năng lượng khi chạy đường dài và cố định điểm xuất phát cho Dư Ảnh.</li>
+            <li><strong>Chống nghịch lý:</strong> Nếu tua ngược khiến bạn trùng vào Hộp Tím, hệ thống chặn an toàn (không mất năng lượng).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
